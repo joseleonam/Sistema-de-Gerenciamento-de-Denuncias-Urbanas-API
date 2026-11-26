@@ -2,7 +2,7 @@ const express = require('express');
 
 const Atendimento = require('../models/Atendimento');
 const { Denuncia } = require('../models/Denuncia');
-const { Status } = require('../models/Status');
+const Status = require('../models/Status');
 
 const router = express.Router();
 

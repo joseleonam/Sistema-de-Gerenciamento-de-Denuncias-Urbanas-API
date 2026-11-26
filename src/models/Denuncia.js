@@ -2,10 +2,11 @@ const db = require('../database/database');
 
 const Localizacao = require('./Localizacao');
 const Usuario = require('./Usuario');
-const { Status } = require('./Status');
+const Status = require('./Status');
 const DenunciaCategoria = require('./DenunciaCategoria');
 const Atendimento = require('./Atendimento');
 
+const prioridades = ['baixa', 'media', 'alta', 'urgente'];
 
 const Denuncia = {
 
@@ -325,4 +326,4 @@ const Denuncia = {
 };
 
 
-module.exports = Denuncia;
+module.exports = { Denuncia, prioridades };
