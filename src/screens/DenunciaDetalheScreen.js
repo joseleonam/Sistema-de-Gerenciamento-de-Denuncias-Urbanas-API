@@ -14,6 +14,7 @@ import {
   colors,
   FormMessage,
 } from '../components/auth/AuthComponents';
+import DenunciaStatusBadge from '../components/denuncias/DenunciaStatusBadge';
 import DenunciaService from '../services/denunciaService';
 import { formatarData } from '../utils/denunciaPresentation';
 import { obterMensagemErro } from '../utils/errors';
@@ -41,6 +42,31 @@ function InfoSection({ title, children }) {
       {children}
     </View>
   );
+}
+
+function formatarPrioridade(prioridade) {
+  const rotulos = {
+    baixa: 'Baixa',
+    media: 'Média',
+    alta: 'Alta',
+    urgente: 'Urgente',
+  };
+
+  return rotulos[prioridade] || valor(prioridade);
+}
+
+function formatarLocalizacao(localizacao) {
+  if (!localizacao) return 'Localização não informada';
+
+  const endereco = [localizacao.logradouro, localizacao.numero]
+    .filter(Boolean)
+    .join(', ');
+  const bairro = [localizacao.bairro, localizacao.cidade]
+    .filter(Boolean)
+    .join(' - ');
+
+  return [endereco, bairro, localizacao.estado].filter(Boolean).join(' · ') ||
+    'Localização não informada';
 }
 
 function atendimentoInfo(atendimento) {
@@ -74,6 +100,8 @@ export default function DenunciaDetalheScreen({ navigation, route }) {
   const [isLoading, setIsLoading] = useState(true);
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState('');
+  const [showAdditionalDetails, setShowAdditionalDetails] = useState(false);
+  const [expandedAttendanceIds, setExpandedAttendanceIds] = useState([]);
 
   const loadData = useCallback(async () => {
     try {
@@ -127,6 +155,14 @@ export default function DenunciaDetalheScreen({ navigation, route }) {
     );
   }
 
+  function toggleAttendanceDetails(attendanceId) {
+    setExpandedAttendanceIds((currentIds) =>
+      currentIds.includes(attendanceId)
+        ? currentIds.filter((id) => id !== attendanceId)
+        : [...currentIds, attendanceId]
+    );
+  }
+
   const reportHeader = denuncia ? (
     <View style={styles.content}>
       <BrandHeader />
@@ -137,115 +173,149 @@ export default function DenunciaDetalheScreen({ navigation, route }) {
       >
         <Text style={styles.backText}>‹ Voltar</Text>
       </Pressable>
-      <Text style={styles.eyebrow}>DETALHES DA DENÚNCIA</Text>
+      <Text style={styles.eyebrow}>DENÚNCIA #{denuncia.id}</Text>
       <Text style={styles.heading}>{denuncia.titulo}</Text>
-      <FormMessage>{error}</FormMessage>
 
-      <InfoSection title="Denúncia">
-        <InfoRow label="ID" value={denuncia.id} />
-        <InfoRow label="Título" value={denuncia.titulo} />
-        <InfoRow label="Descrição" value={denuncia.descricao} />
-        <InfoRow label="Prioridade" value={denuncia.prioridade} />
-        <InfoRow
-          label="Criada em"
-          value={formatarData(denuncia.created_at, {
-            incluirHora: true,
-            vazio: 'Não informado',
-          })}
-        />
-        <InfoRow
-          label="Atualizada em"
-          value={formatarData(denuncia.updated_at, {
-            incluirHora: true,
-            vazio: 'Não informado',
-          })}
-        />
-      </InfoSection>
-
-      <InfoSection title="Status">
-        <InfoRow label="ID do status" value={denuncia.status?.id} />
-        <InfoRow label="Situação" value={denuncia.status?.situacao} />
-        <InfoRow label="Descrição" value={denuncia.status?.descricao} />
-        <InfoRow
-          label="Última atualização"
-          value={formatarData(denuncia.status?.updated_at, {
-            incluirHora: true,
-            vazio: 'Não informado',
-          })}
-        />
-      </InfoSection>
-
-      <InfoSection title="Cidadão">
-        <InfoRow label="ID do usuário" value={denuncia.usuario_id} />
-        <InfoRow label="Nome" value={denuncia.usuario?.nome} />
-        <InfoRow label="E-mail" value={denuncia.usuario?.email} />
-        <InfoRow label="Telefone" value={denuncia.usuario?.telefone} />
-      </InfoSection>
-
-      <InfoSection title="Localização">
-        <InfoRow label="ID da localização" value={denuncia.localizacao_id} />
-        <InfoRow label="Logradouro" value={denuncia.localizacao?.logradouro} />
-        <InfoRow label="Número" value={denuncia.localizacao?.numero} />
-        <InfoRow
-          label="Complemento"
-          value={denuncia.localizacao?.complemento}
-        />
-        <InfoRow label="Bairro" value={denuncia.localizacao?.bairro} />
-        <InfoRow label="Cidade" value={denuncia.localizacao?.cidade} />
-        <InfoRow label="Estado" value={denuncia.localizacao?.estado} />
-        <InfoRow label="CEP" value={denuncia.localizacao?.cep} />
-        <InfoRow label="Latitude" value={denuncia.localizacao?.latitude} />
-        <InfoRow label="Longitude" value={denuncia.localizacao?.longitude} />
-      </InfoSection>
-
-      <InfoSection title="Categorias">
-        {denuncia.categorias?.length ? (
-          denuncia.categorias.map((categoria) => (
-            <InfoRow
-              key={categoria.id}
-              label={`Categoria ${categoria.id}`}
-              value={categoria.nome}
-            />
-          ))
-        ) : (
-          <InfoRow label="Categorias" value="Nenhuma categoria selecionada" />
-        )}
-      </InfoSection>
-
-      <View style={styles.attendanceHeading}>
-        <Text style={styles.sectionTitle}>Atendimentos</Text>
-        <Text style={styles.attendanceCount}>
-          {denuncia.atendimentos?.length || 0}
+      <View style={styles.tagsRow}>
+        <DenunciaStatusBadge situacao={denuncia.status?.situacao} />
+        <Text style={styles.priorityTag}>
+          {formatarPrioridade(denuncia.prioridade)}
         </Text>
       </View>
 
-      {account?.tipo !== 'orgao' && (
-        <View style={styles.actions}>
-          <Pressable
-            accessibilityRole="button"
-            disabled={isDeleting}
-            onPress={() =>
-              navigation.navigate('DenunciaForm', {
-                account,
-                denunciaId: denuncia.id,
-              })
-            }
-            style={styles.editButton}
-          >
-            <Text style={styles.editText}>Editar denúncia</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            disabled={isDeleting}
-            onPress={deleteReport}
-            style={styles.deleteButton}
-          >
-            <Text style={styles.deleteText}>
-              {isDeleting ? 'Excluindo...' : 'Excluir denúncia'}
+      <View style={styles.categoriesRow}>
+        {denuncia.categorias?.length ? (
+          denuncia.categorias.map((categoria) => (
+            <Text key={categoria.id} style={styles.categoryTag}>
+              {categoria.nome}
             </Text>
-          </Pressable>
+          ))
+        ) : (
+          <Text style={styles.categoryTag}>Sem categoria</Text>
+        )}
+      </View>
+
+      <FormMessage>{error}</FormMessage>
+
+      <View style={styles.summaryCard}>
+        <Text style={styles.summaryLabel}>📍 LOCALIZAÇÃO</Text>
+        <Text style={styles.summaryValue}>
+          {formatarLocalizacao(denuncia.localizacao)}
+        </Text>
+        {!!denuncia.localizacao?.complemento && (
+          <Text style={styles.summaryNote}>
+            {denuncia.localizacao.complemento}
+          </Text>
+        )}
+      </View>
+
+      <View style={styles.summaryCard}>
+        <Text style={styles.summaryLabel}>📅 REGISTRADA EM</Text>
+        <Text style={styles.summaryValue}>
+          {formatarData(denuncia.created_at, { vazio: 'Não informado' })}
+        </Text>
+      </View>
+
+      <InfoSection title="Descrição">
+        <Text style={styles.descriptionText}>{valor(denuncia.descricao)}</Text>
+      </InfoSection>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: showAdditionalDetails }}
+        onPress={() => setShowAdditionalDetails((visible) => !visible)}
+        style={styles.detailsToggle}
+      >
+        <Text style={styles.detailsToggleText}>
+          {showAdditionalDetails
+            ? 'Ocultar informações completas'
+            : 'Ver todas as informações'}
+        </Text>
+        <Text style={styles.detailsToggleIcon}>
+          {showAdditionalDetails ? '−' : '+'}
+        </Text>
+      </Pressable>
+
+      {showAdditionalDetails && (
+        <View>
+          <InfoSection title="Dados da denúncia">
+            <InfoRow label="ID" value={denuncia.id} />
+            <InfoRow label="Prioridade" value={denuncia.prioridade} />
+            <InfoRow label="ID do status" value={denuncia.status?.id} />
+            <InfoRow label="Situação" value={denuncia.status?.situacao} />
+            <InfoRow
+              label="Descrição do status"
+              value={denuncia.status?.descricao}
+            />
+            <InfoRow
+              label="Status atualizado em"
+              value={formatarData(denuncia.status?.updated_at, {
+                incluirHora: true,
+                vazio: 'Não informado',
+              })}
+            />
+            <InfoRow
+              label="Atualizada em"
+              value={formatarData(denuncia.updated_at, {
+                incluirHora: true,
+                vazio: 'Não informado',
+              })}
+            />
+            <InfoRow label="ID do usuário" value={denuncia.usuario_id} />
+            <InfoRow label="ID da localização" value={denuncia.localizacao_id} />
+          </InfoSection>
+
+          <InfoSection title="Cidadão">
+            <InfoRow label="Nome" value={denuncia.usuario?.nome} />
+            <InfoRow label="E-mail" value={denuncia.usuario?.email} />
+            <InfoRow label="Telefone" value={denuncia.usuario?.telefone} />
+          </InfoSection>
+
+          <InfoSection title="Localização completa">
+            <InfoRow label="Logradouro" value={denuncia.localizacao?.logradouro} />
+            <InfoRow label="Número" value={denuncia.localizacao?.numero} />
+            <InfoRow
+              label="Complemento"
+              value={denuncia.localizacao?.complemento}
+            />
+            <InfoRow label="Bairro" value={denuncia.localizacao?.bairro} />
+            <InfoRow label="Cidade" value={denuncia.localizacao?.cidade} />
+            <InfoRow label="Estado" value={denuncia.localizacao?.estado} />
+            <InfoRow label="CEP" value={denuncia.localizacao?.cep} />
+            <InfoRow label="Latitude" value={denuncia.localizacao?.latitude} />
+            <InfoRow label="Longitude" value={denuncia.localizacao?.longitude} />
+          </InfoSection>
+
+          <InfoSection title="Categorias">
+            {denuncia.categorias?.length ? (
+              denuncia.categorias.map((categoria) => (
+                <InfoRow
+                  key={categoria.id}
+                  label={`Categoria ${categoria.id}`}
+                  value={categoria.nome}
+                />
+              ))
+            ) : (
+              <InfoRow
+                label="Categorias"
+                value="Nenhuma categoria selecionada"
+              />
+            )}
+          </InfoSection>
         </View>
       )}
+
+      <View style={styles.attendanceHeading}>
+        <View style={styles.attendanceHeadingText}>
+          <Text style={styles.sectionTitle}>Histórico de atendimentos</Text>
+          <Text style={styles.attendanceSubtitle}>
+            {denuncia.atendimentos?.length || 0}{' '}
+            {(denuncia.atendimentos?.length || 0) === 1
+              ? 'registro'
+              : 'registros'}
+          </Text>
+        </View>
+      </View>
     </View>
   ) : (
     <View style={styles.content}>
@@ -284,18 +354,78 @@ export default function DenunciaDetalheScreen({ navigation, route }) {
           )
         }
         ListHeaderComponent={reportHeader}
+        ListFooterComponent={
+          denuncia && account?.tipo !== 'orgao' ? (
+            <View style={[styles.content, styles.actions]}>
+              <Pressable
+                accessibilityRole="button"
+                disabled={isDeleting}
+                onPress={() =>
+                  navigation.navigate('DenunciaForm', {
+                    account,
+                    denunciaId: denuncia.id,
+                  })
+                }
+                style={styles.editButton}
+              >
+                <Text style={styles.editText}>Editar denúncia</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                disabled={isDeleting}
+                onPress={deleteReport}
+                style={styles.deleteButton}
+              >
+                <Text style={styles.deleteText}>
+                  {isDeleting ? 'Excluindo...' : 'Excluir denúncia'}
+                </Text>
+              </Pressable>
+            </View>
+          ) : null
+        }
         renderItem={({ item }) => (
           <View style={styles.attendanceCard}>
             <Text style={styles.attendanceTitle}>
-              Atendimento #{item.id}
+              {valor(item.orgao_responsavel)}
             </Text>
-            {atendimentoInfo(item).map(({ label, value: fieldValue }) => (
-              <InfoRow
-                key={`${item.id}-${label}`}
-                label={label}
-                value={fieldValue}
-              />
-            ))}
+            {!!item.responsavel_nome && (
+              <Text style={styles.attendanceResponsible}>
+                Resp.: {item.responsavel_nome}
+              </Text>
+            )}
+            <Text style={styles.attendanceDate}>
+              📅{' '}
+              {formatarData(item.data_inicio, {
+                vazio: 'Data não informada',
+              })}
+            </Text>
+            {!!item.observacao && (
+              <Text style={styles.attendanceObservation}>
+                {item.observacao}
+              </Text>
+            )}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{
+                expanded: expandedAttendanceIds.includes(item.id),
+              }}
+              onPress={() => toggleAttendanceDetails(item.id)}
+              style={styles.attendanceDetailsToggle}
+            >
+              <Text style={styles.detailsToggleText}>
+                {expandedAttendanceIds.includes(item.id)
+                  ? 'Ocultar detalhes'
+                  : 'Ver detalhes do atendimento'}
+              </Text>
+            </Pressable>
+            {expandedAttendanceIds.includes(item.id) &&
+              atendimentoInfo(item).map(({ label, value: fieldValue }) => (
+                <InfoRow
+                  key={`${item.id}-${label}`}
+                  label={label}
+                  value={fieldValue}
+                />
+              ))}
           </View>
         )}
         onRefresh={() => {
@@ -350,6 +480,94 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     marginBottom: 15,
   },
+  tagsRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 10,
+  },
+  priorityTag: {
+    backgroundColor: '#FFF1DB',
+    borderRadius: 12,
+    color: '#936117',
+    fontSize: 11,
+    fontWeight: '700',
+    overflow: 'hidden',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  categoriesRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 14,
+  },
+  categoryTag: {
+    backgroundColor: colors.infoSoft,
+    borderRadius: 12,
+    color: colors.info,
+    fontSize: 11,
+    fontWeight: '700',
+    overflow: 'hidden',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  summaryCard: {
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: 16,
+    borderWidth: 1,
+    marginBottom: 12,
+    padding: 16,
+    width: '100%',
+  },
+  summaryLabel: {
+    color: colors.muted,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+    marginBottom: 7,
+  },
+  summaryValue: {
+    color: colors.ink,
+    fontSize: 15,
+    fontWeight: '700',
+    lineHeight: 22,
+  },
+  summaryNote: {
+    color: colors.muted,
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 5,
+  },
+  descriptionText: {
+    color: colors.ink,
+    fontSize: 14,
+    lineHeight: 22,
+  },
+  detailsToggle: {
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: 12,
+    borderWidth: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 18,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  detailsToggleText: {
+    color: colors.primary,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  detailsToggleIcon: {
+    color: colors.primary,
+    fontSize: 19,
+    fontWeight: '600',
+  },
   section: {
     backgroundColor: colors.surface,
     borderColor: colors.border,
@@ -382,21 +600,19 @@ const styles = StyleSheet.create({
     lineHeight: 19,
   },
   attendanceHeading: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 12,
-    marginTop: 6,
+    marginBottom: 14,
+    marginTop: 8,
   },
-  attendanceCount: {
-    backgroundColor: colors.infoSoft,
-    borderRadius: 12,
-    color: colors.info,
+  attendanceHeadingText: {
+    flex: 1,
+  },
+  attendanceSubtitle: {
+    color: colors.muted,
     fontSize: 12,
-    fontWeight: '800',
-    overflow: 'hidden',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    marginTop: -4,
   },
   attendanceCard: {
     alignSelf: 'center',
@@ -410,10 +626,31 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   attendanceTitle: {
-    color: colors.primary,
-    fontSize: 15,
+    color: colors.ink,
+    fontSize: 16,
     fontWeight: '800',
+    marginBottom: 5,
+  },
+  attendanceResponsible: {
+    color: colors.muted,
+    fontSize: 13,
     marginBottom: 8,
+  },
+  attendanceDate: {
+    color: colors.muted,
+    fontSize: 12,
+    marginBottom: 10,
+  },
+  attendanceObservation: {
+    color: colors.ink,
+    fontSize: 13,
+    lineHeight: 20,
+    marginBottom: 8,
+  },
+  attendanceDetailsToggle: {
+    alignSelf: 'flex-start',
+    marginTop: 4,
+    paddingVertical: 6,
   },
   actions: {
     flexDirection: 'row',
