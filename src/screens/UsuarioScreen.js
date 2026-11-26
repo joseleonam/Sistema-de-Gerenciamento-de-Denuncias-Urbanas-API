@@ -14,6 +14,7 @@ import {
   FormMessage,
   PrimaryButton,
 } from '../components/auth/AuthComponents';
+import DenunciaCategoryPriorityRow from '../components/denuncias/DenunciaCategoryPriorityRow';
 import DenunciaStatusBadge from '../components/denuncias/DenunciaStatusBadge';
 import DenunciaService from '../services/denunciaService';
 import { formatarData, obterApresentacaoSituacao } from '../utils/denunciaPresentation';
@@ -166,8 +167,12 @@ export default function UsuarioScreen({ navigation, route }) {
             }
             style={styles.reportCard}
           >
+            <DenunciaCategoryPriorityRow
+              categorias={item.categorias}
+              categoria={item.categoria}
+              prioridade={item.prioridade}
+            />
             <Text style={styles.reportTitle}>{item.titulo}</Text>
-            <Text style={styles.reportDescription}>{item.descricao}</Text>
             {item.localizacao && (
               <Text style={styles.reportLocation}>
                 {[

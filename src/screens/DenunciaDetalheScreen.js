@@ -5,6 +5,7 @@ import {
   FlatList,
   Pressable,
   SafeAreaView,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -14,6 +15,8 @@ import {
   colors,
   FormMessage,
 } from '../components/auth/AuthComponents';
+import DenunciaCategoryBadge from '../components/denuncias/DenunciaCategoryBadge';
+import DenunciaPriorityBadge from '../components/denuncias/DenunciaPriorityBadge';
 import DenunciaStatusBadge from '../components/denuncias/DenunciaStatusBadge';
 import DenunciaService from '../services/denunciaService';
 import { formatarData } from '../utils/denunciaPresentation';
@@ -42,17 +45,6 @@ function InfoSection({ title, children }) {
       {children}
     </View>
   );
-}
-
-function formatarPrioridade(prioridade) {
-  const rotulos = {
-    baixa: 'Baixa',
-    media: 'Média',
-    alta: 'Alta',
-    urgente: 'Urgente',
-  };
-
-  return rotulos[prioridade] || valor(prioridade);
 }
 
 function formatarLocalizacao(localizacao) {
@@ -176,49 +168,52 @@ export default function DenunciaDetalheScreen({ navigation, route }) {
       <Text style={styles.eyebrow}>DENÚNCIA #{denuncia.id}</Text>
       <Text style={styles.heading}>{denuncia.titulo}</Text>
 
-      <View style={styles.tagsRow}>
-        <DenunciaStatusBadge situacao={denuncia.status?.situacao} />
-        <Text style={styles.priorityTag}>
-          {formatarPrioridade(denuncia.prioridade)}
-        </Text>
-      </View>
-
-      <View style={styles.categoriesRow}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.tagsRow}
+      >
+        <DenunciaStatusBadge large situacao={denuncia.status?.situacao} />
+        <DenunciaPriorityBadge large prioridade={denuncia.prioridade} />
         {denuncia.categorias?.length ? (
           denuncia.categorias.map((categoria) => (
-            <Text key={categoria.id} style={styles.categoryTag}>
-              {categoria.nome}
-            </Text>
+            <DenunciaCategoryBadge
+              key={categoria.id}
+              categoria={categoria}
+              large
+            />
           ))
         ) : (
-          <Text style={styles.categoryTag}>Sem categoria</Text>
+          <DenunciaCategoryBadge large />
         )}
-      </View>
+      </ScrollView>
 
       <FormMessage>{error}</FormMessage>
-
       <View style={styles.summaryCard}>
-        <Text style={styles.summaryLabel}>📍 LOCALIZAÇÃO</Text>
-        <Text style={styles.summaryValue}>
-          {formatarLocalizacao(denuncia.localizacao)}
-        </Text>
-        {!!denuncia.localizacao?.complemento && (
-          <Text style={styles.summaryNote}>
-            {denuncia.localizacao.complemento}
+        <View style={styles.summaryItem}>
+          <Text style={styles.summaryLabel}>LOCALIZAÇÃO</Text>
+          <Text style={styles.summaryValue}>
+            📍 {formatarLocalizacao(denuncia.localizacao)}
           </Text>
-        )}
-      </View>
+          {!!denuncia.localizacao?.complemento && (
+            <Text style={styles.summaryNote}>
+              {denuncia.localizacao.complemento}
+            </Text>
+          )}
+        </View>
 
-      <View style={styles.summaryCard}>
-        <Text style={styles.summaryLabel}>📅 REGISTRADA EM</Text>
-        <Text style={styles.summaryValue}>
-          {formatarData(denuncia.created_at, { vazio: 'Não informado' })}
-        </Text>
-      </View>
+        <View style={styles.summaryItem}>
+          <Text style={styles.summaryLabel}>REGISTRADA EM</Text>
+          <Text style={styles.summaryValue}>
+            📅 {formatarData(denuncia.created_at, { vazio: 'Não informado' })}
+          </Text>
+        </View>
 
-      <InfoSection title="Descrição">
-        <Text style={styles.descriptionText}>{valor(denuncia.descricao)}</Text>
-      </InfoSection>
+        <View>
+          <Text style={styles.summaryLabel}>DESCRIÇÃO</Text>
+          <Text style={styles.summaryValue}>{valor(denuncia.descricao)}</Text>
+        </View>
+      </View>
 
       <Pressable
         accessibilityRole="button"
@@ -483,35 +478,9 @@ const styles = StyleSheet.create({
   tagsRow: {
     alignItems: 'center',
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: 8,
     marginBottom: 10,
-  },
-  priorityTag: {
-    backgroundColor: '#FFF1DB',
-    borderRadius: 12,
-    color: '#936117',
-    fontSize: 11,
-    fontWeight: '700',
-    overflow: 'hidden',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  categoriesRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 14,
-  },
-  categoryTag: {
-    backgroundColor: colors.infoSoft,
-    borderRadius: 12,
-    color: colors.info,
-    fontSize: 11,
-    fontWeight: '700',
-    overflow: 'hidden',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingRight: 20,
   },
   summaryCard: {
     backgroundColor: colors.surface,
@@ -522,12 +491,15 @@ const styles = StyleSheet.create({
     padding: 16,
     width: '100%',
   },
+  summaryItem: {
+    marginBottom: 40,
+  },
   summaryLabel: {
     color: colors.muted,
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '700',
     letterSpacing: 0.6,
-    marginBottom: 7,
+    marginBottom: 15,
   },
   summaryValue: {
     color: colors.ink,

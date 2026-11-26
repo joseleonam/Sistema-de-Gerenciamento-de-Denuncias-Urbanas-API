@@ -6,8 +6,6 @@ const Status = require('./Status');
 const DenunciaCategoria = require('./DenunciaCategoria');
 const Atendimento = require('./Atendimento');
 
-const prioridades = ['baixa', 'media', 'alta', 'urgente'];
-
 const Denuncia = {
 
     // ==========================
@@ -16,7 +14,7 @@ const Denuncia = {
 
     listar() {
 
-        return db.prepare(`
+        const denuncias = db.prepare(`
             SELECT
                 d.*,
                 s.situacao AS status_situacao,
@@ -75,6 +73,37 @@ const Denuncia = {
                     : null
             };
         });
+
+        if (denuncias.length === 0) {
+            return denuncias;
+        }
+
+        const placeholders = denuncias.map(() => '?').join(', ');
+        const categorias = db.prepare(`
+            SELECT
+                dc.denuncia_id,
+                c.id,
+                c.nome,
+                c.descricao,
+                c.ativa
+            FROM denuncia_categoria dc
+            INNER JOIN categorias c ON c.id = dc.categoria_id
+            WHERE dc.denuncia_id IN (${placeholders})
+            ORDER BY c.id
+        `).all(...denuncias.map((denuncia) => denuncia.id));
+
+        const categoriasPorDenuncia = new Map();
+        for (const { denuncia_id, ...categoria } of categorias) {
+            const categoriasDaDenuncia =
+                categoriasPorDenuncia.get(denuncia_id) || [];
+            categoriasDaDenuncia.push(categoria);
+            categoriasPorDenuncia.set(denuncia_id, categoriasDaDenuncia);
+        }
+
+        return denuncias.map((denuncia) => ({
+            ...denuncia,
+            categorias: categoriasPorDenuncia.get(denuncia.id) || [],
+        }));
 
     },
 
@@ -326,4 +355,4 @@ const Denuncia = {
 };
 
 
-module.exports = { Denuncia, prioridades };
+module.exports = Denuncia;

@@ -1,6 +1,7 @@
 const express = require('express');
 
-const { Denuncia, prioridades } = require('../models/Denuncia');
+const Denuncia = require('../models/Denuncia');
+const { prioridades } = require('../constants/constants');
 const Usuario = require('../models/Usuario');
 const Categoria = require('../models/Categoria');
 const Localizacao = require('../models/Localizacao');

@@ -13,6 +13,7 @@ import {
   colors,
   FormMessage,
 } from '../components/auth/AuthComponents';
+import DenunciaCategoryPriorityRow from '../components/denuncias/DenunciaCategoryPriorityRow';
 import DenunciaStatusBadge from '../components/denuncias/DenunciaStatusBadge';
 import DenunciaService from '../services/denunciaService';
 import { formatarData } from '../utils/denunciaPresentation';
@@ -140,11 +141,12 @@ export default function OrgaoScreen({ navigation, route }) {
             }
             style={styles.reportCard}
           >
-            <View style={styles.reportHeader}>
-              <Text style={styles.reportTitle}>{item.titulo}</Text>
-              <Text style={styles.priority}>{item.prioridade || 'média'}</Text>
-            </View>
-            <Text style={styles.reportDescription}>{item.descricao}</Text>
+            <DenunciaCategoryPriorityRow
+              categorias={item.categorias}
+              categoria={item.categoria}
+              prioridade={item.prioridade}
+            />
+            <Text style={styles.reportTitle}>{item.titulo}</Text>
             <Text style={styles.location}>
               {enderecoFormatado(item.localizacao)}
             </Text>
@@ -276,23 +278,11 @@ const styles = StyleSheet.create({
     maxWidth: 520,
     width: '100%',
   },
-  reportHeader: {
-    alignItems: 'flex-start',
-    flexDirection: 'row',
-    gap: 8,
-    justifyContent: 'space-between',
-  },
   reportTitle: {
     color: colors.ink,
     flex: 1,
     fontSize: 16,
     fontWeight: '800',
-  },
-  priority: {
-    color: colors.muted,
-    fontSize: 10,
-    fontWeight: '700',
-    textTransform: 'uppercase',
   },
   reportDescription: {
     color: colors.muted,
