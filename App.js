@@ -1,20 +1,40 @@
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import CadastroScreen from './src/screens/CadastroScreen';
+import DenunciaDetalheScreen from './src/screens/DenunciaDetalheScreen';
+import DenunciaFormScreen from './src/screens/DenunciaFormScreen';
+import LoginScreen from './src/screens/LoginScreen';
+import OrgaoScreen from './src/screens/OrgaoScreen';
+import UsuarioScreen from './src/screens/UsuarioScreen';
+import { colors } from './src/components/auth/AuthComponents';
+
+const Stack = createNativeStackNavigator();
 
 export default function App() {
   return (
-    <View style={styles.container}>
-      <Text>Open up App.js to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <SafeAreaProvider>
+      <StatusBar style="dark" />
+      <NavigationContainer>
+        <Stack.Navigator
+          initialRouteName="Login"
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.background },
+          }}
+        >
+          <Stack.Screen name="Login" component={LoginScreen} />
+          <Stack.Screen name="Cadastro" component={CadastroScreen} />
+          <Stack.Screen name="Usuario" component={UsuarioScreen} />
+          <Stack.Screen name="Orgao" component={OrgaoScreen} />
+          <Stack.Screen name="DenunciaForm" component={DenunciaFormScreen} />
+          <Stack.Screen
+            name="DenunciaDetalhe"
+            component={DenunciaDetalheScreen}
+          />
+        </Stack.Navigator>
+      </NavigationContainer>
+    </SafeAreaProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});

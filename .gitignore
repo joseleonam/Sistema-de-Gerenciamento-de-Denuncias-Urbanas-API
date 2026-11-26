@@ -32,6 +32,12 @@ yarn-error.*
 
 # local env files
 .env*.local
+.env
+.env.*
+!.env.example
+
+# local SQLite database
+/Banco.db
 
 # typescript
 *.tsbuildinfo

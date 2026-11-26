@@ -19,6 +19,14 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Permita que o Denúncias Urbanas use sua localização para preencher as coordenadas da denúncia."
+        }
+      ]
+    ]
   }
 }
