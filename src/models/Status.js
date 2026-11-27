@@ -1,12 +1,6 @@
 const db = require('../database/database');
 
-const situacoes = [
-    'aberto',
-    'em_analise',
-    'em_andamento',
-    'resolvido',
-    'arquivado'
-];
+
 
 const Status = {
 
@@ -70,7 +64,4 @@ const Status = {
 };
 
 
-module.exports = {
-    Status,
-    situacoes
-};
+module.exports = Status;

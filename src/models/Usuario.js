@@ -1,9 +1,10 @@
 const db = require('../database/database');
+const { hashSenha } = require('./Seguranca');
 
 const Usuario = {
     listar() {
         return db.prepare(`
-            SELECT *
+            SELECT id, nome, email, cpf, telefone, ativo, created_at
             FROM usuarios
             ORDER BY id
         `).all();
@@ -11,7 +12,7 @@ const Usuario = {
 
     buscarPorId(id) {
         return db.prepare(`
-            SELECT *
+            SELECT id, nome, email, cpf, telefone, ativo, created_at
             FROM usuarios
             WHERE id = ?
         `).get(id);
@@ -23,34 +24,55 @@ const Usuario = {
                 nome,
                 email,
                 cpf,
-                telefone
+                telefone,
+                password_hash
             )
-            VALUES (?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?)
         `).run(
             dados.nome,
-            dados.email,
+            dados.email.trim().toLowerCase(),
             dados.cpf,
-            dados.telefone || null
+            dados.telefone || null,
+            hashSenha(dados.senha)
         );
 
         return this.buscarPorId(resultado.lastInsertRowid);
     },
 
     atualizar(id, dados) {
-        db.prepare(`
-            UPDATE usuarios
-            SET nome = ?,
-                email = ?,
-                telefone = ?,
-                ativo = ?
-            WHERE id = ?
-        `).run(
-            dados.nome,
-            dados.email,
-            dados.telefone || null,
-            dados.ativo,
-            id
-        );
+        if (dados.senha !== undefined) {
+            db.prepare(`
+                UPDATE usuarios
+                SET nome = ?,
+                    email = ?,
+                    telefone = ?,
+                    ativo = ?,
+                    password_hash = ?
+                WHERE id = ?
+            `).run(
+                dados.nome,
+                dados.email.trim().toLowerCase(),
+                dados.telefone || null,
+                dados.ativo,
+                hashSenha(dados.senha),
+                id
+            );
+        } else {
+            db.prepare(`
+                UPDATE usuarios
+                SET nome = ?,
+                    email = ?,
+                    telefone = ?,
+                    ativo = ?
+                WHERE id = ?
+            `).run(
+                dados.nome,
+                dados.email.trim().toLowerCase(),
+                dados.telefone || null,
+                dados.ativo,
+                id
+            );
+        }
 
         return this.buscarPorId(id);
     },

@@ -39,8 +39,8 @@ const Localizacao = {
             dados.cidade,
             dados.estado,
             dados.cep || null,
-            dados.latitude || null,
-            dados.longitude || null
+            dados.latitude ?? null,
+            dados.longitude ?? null
         );
 
         return this.buscarPorId(resultado.lastInsertRowid);
@@ -67,8 +67,8 @@ const Localizacao = {
             dados.cidade,
             dados.estado,
             dados.cep || null,
-            dados.latitude || null,
-            dados.longitude || null,
+            dados.latitude ?? null,
+            dados.longitude ?? null,
             id
         );
 

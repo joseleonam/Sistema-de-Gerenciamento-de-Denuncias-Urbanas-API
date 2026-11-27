@@ -1,5 +1,7 @@
 const express = require('express');
 
+const authRoutes = require('./routes/authRoutes');
+const orgaoRoutes = require('./routes/orgaoRoutes');
 const usuarioRoutes = require('./routes/usuarioRoutes');
 const categoriaRoutes = require('./routes/categoriaRoutes');
 const localizacaoRoutes = require('./routes/localizacaoRoutes');
@@ -17,6 +19,8 @@ app.get('/', (req, res) => {
     });
 });
 
+app.use('/auth', authRoutes);
+app.use('/orgaos', orgaoRoutes);
 app.use('/usuarios', usuarioRoutes);
 app.use('/categorias', categoriaRoutes);
 app.use('/localizacoes', localizacaoRoutes);

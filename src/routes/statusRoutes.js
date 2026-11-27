@@ -1,5 +1,6 @@
 const express = require('express');
-const { Status, situacoes } = require('../models/Status');
+const Status = require('../models/Status');
+const situacoes = require('../constants/constants')
 
 const router = express.Router();
 

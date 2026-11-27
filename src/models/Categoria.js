@@ -42,7 +42,8 @@ const Categoria = {
         `).run(
             dados.nome,
             dados.descricao || null,
-            dados.ativa
+            dados.ativa,
+            id
         );
 
         return this.buscarPorId(id);
