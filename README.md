@@ -9,7 +9,7 @@ Projeto: Sistema de Gerenciamento de Denúncias Urbanas
 Equipe: 2
 
 | Nome completo | Matrícula | Turma | Turno | GitHub |
-|---|---:|---|---|---|
+| --- | ---: | --- | --- | --- |
 | José Leonam Cunha da Silva | 555948 | T02A | Noturno | [@joseleonam](https://github.com/joseleonam) |
 
 ### Descrição do projeto
@@ -60,7 +60,7 @@ EXPO_PUBLIC_API_URL=http://192.168.0.10:3000
 **Endpoints principais:**
 
 | Método | Rota | Finalidade |
-|---|---|---|
+| --- | --- | --- |
 | `POST` | `/auth/login` | Autenticar usuário ou órgão. |
 | `POST` | `/usuarios` | Cadastrar um cidadão. |
 | `POST` | `/orgaos` | Cadastrar um órgão responsável. |
