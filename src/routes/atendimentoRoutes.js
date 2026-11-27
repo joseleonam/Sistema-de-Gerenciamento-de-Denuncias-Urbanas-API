@@ -1,8 +1,11 @@
 const express = require('express');
 
+const db = require('../database/database');
 const Atendimento = require('../models/Atendimento');
 const Denuncia = require('../models/Denuncia');
+const OrgaoResponsavel = require('../models/OrgaoResponsavel');
 const Status = require('../models/Status');
+const { situacoes } = require('../constants/constants');
 
 const router = express.Router();
 
@@ -138,7 +141,7 @@ router.post('/', (req, res) => {
 
         const {
             denuncia_id,
-            orgao_responsavel,
+            orgao_responsavel_id,
             responsavel_nome,
             observacao,
             data_inicio,
@@ -151,12 +154,26 @@ router.post('/', (req, res) => {
         // VALIDAÇÕES
         // ==========================
 
-        if (!denuncia_id || !orgao_responsavel) {
+        if (
+            !Number.isInteger(Number(denuncia_id)) ||
+            Number(denuncia_id) <= 0 ||
+            !Number.isInteger(Number(orgao_responsavel_id)) ||
+            Number(orgao_responsavel_id) <= 0
+        ) {
 
             return res.status(400).json({
-                erro: 'denuncia_id e orgao_responsavel são obrigatórios'
+                erro: 'denuncia_id e orgao_responsavel_id são obrigatórios e devem ser válidos'
             });
 
+        }
+
+        const orgao = OrgaoResponsavel.buscarPorId(
+            Number(orgao_responsavel_id)
+        );
+        if (!orgao || orgao.ativo !== 1) {
+            return res.status(400).json({
+                erro: 'Órgão responsável não encontrado ou inativo'
+            });
         }
 
 
@@ -183,7 +200,8 @@ router.post('/', (req, res) => {
         if (
             custo_estimado !== undefined &&
             custo_estimado !== null &&
-            Number(custo_estimado) < 0
+            (!Number.isFinite(Number(custo_estimado)) ||
+                Number(custo_estimado) < 0)
         ) {
 
             return res.status(400).json({
@@ -197,10 +215,24 @@ router.post('/', (req, res) => {
         // CRIA
         // ==========================
 
-        const atendimento = Atendimento.criar({
+        const criarAtendimento = db.transaction(() => {
+            let statusId = denuncia.status_id;
+            if (!statusId) {
+                statusId = Status.criar({
+                    situacao: 'aberto',
+                    descricao: 'Denúncia registrada'
+                }).id;
+                db.prepare(`
+                    UPDATE denuncias
+                    SET status_id = ?,
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ?
+                `).run(statusId, Number(denuncia_id));
+            }
 
+            const atendimento = Atendimento.criar({
                 denuncia_id: Number(denuncia_id),
-                orgao_responsavel,
+                orgao_responsavel_id: Number(orgao_responsavel_id),
                 responsavel_nome,
                 observacao,
                 data_inicio,
@@ -209,20 +241,18 @@ router.post('/', (req, res) => {
                     custo_estimado !== undefined
                         ? Number(custo_estimado)
                         : null
-
             });
 
-        if (denuncia.status_id) {
-
             Status.atualizar(
-                denuncia.status_id,
+                statusId,
                 {
                     situacao: 'em_andamento',
                     descricao: 'Atendimento iniciado'
                 }
             );
-
-        }
+            return atendimento;
+        });
+        const atendimento = criarAtendimento();
 
         res.status(201).json(atendimento);
 
@@ -289,7 +319,9 @@ router.put('/:id', (req, res) => {
             responsavel_nome,
             observacao,
             data_conclusao,
-            custo_estimado
+            custo_estimado,
+            concluir,
+            situacao
         } = req.body;
 
 
@@ -300,7 +332,8 @@ router.put('/:id', (req, res) => {
         if (
             custo_estimado !== undefined &&
             custo_estimado !== null &&
-            Number(custo_estimado) < 0
+            (!Number.isFinite(Number(custo_estimado)) ||
+                Number(custo_estimado) < 0)
         ) {
 
             return res.status(400).json({
@@ -309,40 +342,62 @@ router.put('/:id', (req, res) => {
 
         }
 
+        if (concluir !== undefined && typeof concluir !== 'boolean') {
+            return res.status(400).json({
+                erro: 'O campo concluir deve ser booleano'
+            });
+        }
 
-        const atualizado = Atendimento.atualizar(id, {
+        if (situacao !== undefined && !situacoes.includes(situacao)) {
+            return res.status(400).json({
+                erro: 'Situação inválida',
+                situacoes
+            });
+        }
+
+        const concluindoAgora =
+            concluir === true &&
+            (atendimento.data_conclusao === null ||
+                atendimento.data_conclusao === undefined);
+        const dataConclusaoAtualizada = concluindoAgora
+            ? new Date().toISOString()
+            : data_conclusao;
+        const situacaoAtualizada =
+            situacao !== undefined
+                ? situacao
+                : dataConclusaoAtualizada !== null &&
+                    dataConclusaoAtualizada !== undefined
+                  ? 'resolvido'
+                  : undefined;
+
+        const atualizarAtendimento = db.transaction(() => {
+            const atualizado = Atendimento.atualizar(id, {
 
                 orgao_responsavel,
                 responsavel_nome,
                 observacao,
-                data_conclusao,
+                data_conclusao: dataConclusaoAtualizada,
                 custo_estimado:
-                    custo_estimado !== undefined
+                    custo_estimado !== undefined &&
+                    custo_estimado !== null
                         ? Number(custo_estimado)
-                        : null
+                        : custo_estimado
 
             });
 
-        // ==========================
-        // ATUALIZA STATUS
-        // ==========================
-
-
-        if (denuncia.status_id) {
-
-            if (data_conclusao !== null && data_conclusao !== undefined) {
-
+            if (denuncia.status_id && situacaoAtualizada !== undefined) {
+                const statusAtual = Status.buscarPorId(denuncia.status_id);
                 Status.atualizar(
                     denuncia.status_id,
                     {
-                        situacao: 'resolvido',
-                        descricao: 'Denúncia resolvida'
+                        situacao: situacaoAtualizada,
+                        descricao: statusAtual ? statusAtual.descricao : null
                     }
                 );
-
             }
-
-        }
+            return atualizado;
+        });
+        const atualizado = atualizarAtendimento();
 
 
         res.status(200).json(atualizado);

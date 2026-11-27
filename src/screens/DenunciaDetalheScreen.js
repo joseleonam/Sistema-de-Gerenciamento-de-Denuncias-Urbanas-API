@@ -4,17 +4,19 @@ import {
   Alert,
   FlatList,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   BrandHeader,
   colors,
   FormMessage,
 } from '../components/auth/AuthComponents';
+import AtendimentoFilterBar from '../components/atendimentos/AtendimentoFilterBar';
+import AtendimentoStatusBadge from '../components/atendimentos/AtendimentoStatusBadge';
 import DenunciaCategoryBadge from '../components/denuncias/DenunciaCategoryBadge';
 import DenunciaPriorityBadge from '../components/denuncias/DenunciaPriorityBadge';
 import DenunciaStatusBadge from '../components/denuncias/DenunciaStatusBadge';
@@ -61,31 +63,6 @@ function formatarLocalizacao(localizacao) {
     'Localização não informada';
 }
 
-function atendimentoInfo(atendimento) {
-  return [
-    { label: 'ID', value: atendimento.id },
-    { label: 'Denúncia', value: atendimento.denuncia_id },
-    { label: 'Órgão', value: atendimento.orgao_responsavel },
-    { label: 'ID do órgão', value: atendimento.orgao_responsavel_id },
-    { label: 'Responsável', value: atendimento.responsavel_nome },
-    { label: 'Observação', value: atendimento.observacao },
-    {
-      label: 'Início',
-      value: formatarData(atendimento.data_inicio, {
-        incluirHora: true,
-        vazio: 'Não informado',
-      }),
-    },
-    {
-      label: 'Conclusão',
-      value: atendimento.data_conclusao
-        ? formatarData(atendimento.data_conclusao, { incluirHora: true })
-        : 'Não concluído',
-    },
-    { label: 'Custo estimado', value: atendimento.custo_estimado },
-  ];
-}
-
 export default function DenunciaDetalheScreen({ navigation, route }) {
   const { denunciaId, account } = route.params || {};
   const [denuncia, setDenuncia] = useState(null);
@@ -93,7 +70,17 @@ export default function DenunciaDetalheScreen({ navigation, route }) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState('');
   const [showAdditionalDetails, setShowAdditionalDetails] = useState(false);
-  const [expandedAttendanceIds, setExpandedAttendanceIds] = useState([]);
+  const [filtroAtendimento, setFiltroAtendimento] = useState('todos');
+  const atendimentos = denuncia?.atendimentos || [];
+  const atendimentosVisiveis = atendimentos.filter((item) => {
+    if (filtroAtendimento === 'concluidos') {
+      return item.data_conclusao !== null && item.data_conclusao !== undefined;
+    }
+    if (filtroAtendimento === 'nao_concluidos') {
+      return item.data_conclusao === null || item.data_conclusao === undefined;
+    }
+    return true;
+  });
 
   const loadData = useCallback(async () => {
     try {
@@ -144,14 +131,6 @@ export default function DenunciaDetalheScreen({ navigation, route }) {
           },
         },
       ]
-    );
-  }
-
-  function toggleAttendanceDetails(attendanceId) {
-    setExpandedAttendanceIds((currentIds) =>
-      currentIds.includes(attendanceId)
-        ? currentIds.filter((id) => id !== attendanceId)
-        : [...currentIds, attendanceId]
     );
   }
 
@@ -304,13 +283,14 @@ export default function DenunciaDetalheScreen({ navigation, route }) {
         <View style={styles.attendanceHeadingText}>
           <Text style={styles.sectionTitle}>Histórico de atendimentos</Text>
           <Text style={styles.attendanceSubtitle}>
-            {denuncia.atendimentos?.length || 0}{' '}
-            {(denuncia.atendimentos?.length || 0) === 1
-              ? 'registro'
-              : 'registros'}
+            {atendimentosVisiveis.length} de {atendimentos.length} registros
           </Text>
         </View>
       </View>
+      <AtendimentoFilterBar
+        filtro={filtroAtendimento}
+        onChange={setFiltroAtendimento}
+      />
     </View>
   ) : (
     <View style={styles.content}>
@@ -331,7 +311,7 @@ export default function DenunciaDetalheScreen({ navigation, route }) {
       <FlatList
         style={styles.flex}
         contentContainerStyle={styles.listContent}
-        data={denuncia?.atendimentos || []}
+        data={atendimentosVisiveis}
         keyExtractor={(item) => String(item.id)}
         ListEmptyComponent={
           isLoading ? (
@@ -343,14 +323,31 @@ export default function DenunciaDetalheScreen({ navigation, route }) {
           ) : (
             <View style={styles.emptyCard}>
               <Text style={styles.emptyText}>
-                Nenhum atendimento registrado para esta denúncia.
+                {filtroAtendimento === 'todos'
+                  ? 'Nenhum atendimento registrado para esta denúncia.'
+                  : 'Nenhum atendimento corresponde a este filtro.'}
               </Text>
             </View>
           )
         }
         ListHeaderComponent={reportHeader}
         ListFooterComponent={
-          denuncia && account?.tipo !== 'orgao' ? (
+          denuncia && account?.tipo === 'orgao' ? (
+            <View style={[styles.content, styles.actions]}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() =>
+                  navigation.navigate('AtendimentoForm', {
+                    account,
+                    denunciaId: denuncia.id,
+                  })
+                }
+                style={styles.newAttendanceButton}
+              >
+                <Text style={styles.newAttendanceText}>Novo atendimento</Text>
+              </Pressable>
+            </View>
+          ) : denuncia && account?.tipo === 'usuario' ? (
             <View style={[styles.content, styles.actions]}>
               <Pressable
                 accessibilityRole="button"
@@ -379,10 +376,23 @@ export default function DenunciaDetalheScreen({ navigation, route }) {
           ) : null
         }
         renderItem={({ item }) => (
-          <View style={styles.attendanceCard}>
-            <Text style={styles.attendanceTitle}>
-              {valor(item.orgao_responsavel)}
-            </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() =>
+              navigation.navigate('AtendimentoDetalhe', {
+                account,
+                atendimentoId: item.id,
+                denunciaId: denuncia.id,
+              })
+            }
+            style={styles.attendanceCard}
+          >
+            <View style={styles.attendanceCardHeader}>
+              <Text style={styles.attendanceTitle}>
+                {valor(item.orgao_responsavel)}
+              </Text>
+              <AtendimentoStatusBadge dataConclusao={item.data_conclusao} />
+            </View>
             {!!item.responsavel_nome && (
               <Text style={styles.attendanceResponsible}>
                 Resp.: {item.responsavel_nome}
@@ -395,33 +405,11 @@ export default function DenunciaDetalheScreen({ navigation, route }) {
               })}
             </Text>
             {!!item.observacao && (
-              <Text style={styles.attendanceObservation}>
+              <Text numberOfLines={2} style={styles.attendanceObservation}>
                 {item.observacao}
               </Text>
             )}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{
-                expanded: expandedAttendanceIds.includes(item.id),
-              }}
-              onPress={() => toggleAttendanceDetails(item.id)}
-              style={styles.attendanceDetailsToggle}
-            >
-              <Text style={styles.detailsToggleText}>
-                {expandedAttendanceIds.includes(item.id)
-                  ? 'Ocultar detalhes'
-                  : 'Ver detalhes do atendimento'}
-              </Text>
-            </Pressable>
-            {expandedAttendanceIds.includes(item.id) &&
-              atendimentoInfo(item).map(({ label, value: fieldValue }) => (
-                <InfoRow
-                  key={`${item.id}-${label}`}
-                  label={label}
-                  value={fieldValue}
-                />
-              ))}
-          </View>
+          </Pressable>
         )}
         onRefresh={() => {
           setIsLoading(true);
@@ -597,7 +585,14 @@ const styles = StyleSheet.create({
     padding: 16,
     width: '100%',
   },
+  attendanceCardHeader: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    gap: 8,
+    justifyContent: 'space-between',
+  },
   attendanceTitle: {
+    flex: 1,
     color: colors.ink,
     fontSize: 16,
     fontWeight: '800',
@@ -619,15 +614,21 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     marginBottom: 8,
   },
-  attendanceDetailsToggle: {
-    alignSelf: 'flex-start',
-    marginTop: 4,
-    paddingVertical: 6,
-  },
   actions: {
-    flexDirection: 'row',
-    gap: 10,
     marginBottom: 20,
+  },
+  newAttendanceButton: {
+    alignItems: 'center',
+    backgroundColor: colors.primary,
+    borderRadius: 12,
+    justifyContent: 'center',
+    minHeight: 48,
+    paddingHorizontal: 16,
+  },
+  newAttendanceText: {
+    color: colors.surface,
+    fontSize: 14,
+    fontWeight: '700',
   },
   editButton: {
     alignItems: 'center',

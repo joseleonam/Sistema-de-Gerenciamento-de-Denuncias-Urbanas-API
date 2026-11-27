@@ -2,6 +2,8 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import AtendimentoDetalheScreen from './src/screens/AtendimentoDetalheScreen';
+import AtendimentoFormScreen from './src/screens/AtendimentoFormScreen';
 import CadastroScreen from './src/screens/CadastroScreen';
 import DenunciaDetalheScreen from './src/screens/DenunciaDetalheScreen';
 import DenunciaFormScreen from './src/screens/DenunciaFormScreen';
@@ -29,6 +31,14 @@ export default function App() {
           <Stack.Screen name="Usuario" component={UsuarioScreen} />
           <Stack.Screen name="Orgao" component={OrgaoScreen} />
           <Stack.Screen name="DenunciaForm" component={DenunciaFormScreen} />
+          <Stack.Screen
+            name="AtendimentoForm"
+            component={AtendimentoFormScreen}
+          />
+          <Stack.Screen
+            name="AtendimentoDetalhe"
+            component={AtendimentoDetalheScreen}
+          />
           <Stack.Screen
             name="DenunciaDetalhe"
             component={DenunciaDetalheScreen}

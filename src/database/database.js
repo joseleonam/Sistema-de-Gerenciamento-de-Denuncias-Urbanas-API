@@ -172,7 +172,7 @@ db.exec(`
 
         denuncia_id INTEGER NOT NULL,
 
-        orgao_responsavel_id INTEGER,
+        orgao_responsavel_id INTEGER NOT NULL,
 
         orgao_responsavel TEXT NOT NULL,
 
