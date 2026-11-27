@@ -10,7 +10,7 @@ router.get('/', (req, res) => {
         const usuarios = Usuario.listar();
 
         res.status(200).json(usuarios);
-    } catch (error) {
+    } catch (_error) {
         res.status(500).json({
             erro: 'Erro ao listar usuários'
         });
@@ -38,7 +38,7 @@ router.get('/:id', (req, res) => {
         }
 
         res.status(200).json(usuario);
-    } catch (error) {
+    } catch (_error) {
         res.status(500).json({
             erro: 'Erro ao buscar usuário'
         });
@@ -53,33 +53,36 @@ router.post('/', (req, res) => {
             nome,
             email,
             cpf,
-            telefone
-        } = req.body;
+            telefone,
+            senha
+        } = req.body || {};
 
         // Validação básica
-        if (!nome || !email || !cpf) {
+        if (
+            typeof nome !== 'string' ||
+            nome.trim().length < 2 ||
+            typeof email !== 'string' ||
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+            !cpf ||
+            !senha
+        ) {
             return res.status(400).json({
-                erro: 'Nome, email e CPF são obrigatórios'
+                erro: 'Informe nome, CPF e um e-mail válido'
             });
         }
 
-        if (nome.length < 2) {
+        if (typeof senha !== 'string' || senha.length < 8) {
             return res.status(400).json({
-                erro: 'Nome deve possuir pelo menos 2 caracteres'
-            });
-        }
-
-        if (!email.includes('@')) {
-            return res.status(400).json({
-                erro: 'Email inválido'
+                erro: 'A senha deve possuir pelo menos 8 caracteres'
             });
         }
 
         const usuario = Usuario.criar({
-            nome,
-            email,
+            nome: nome.trim(),
+            email: email.trim(),
             cpf,
-            telefone
+            telefone,
+            senha
         });
 
         res.status(201).json(usuario);
@@ -190,7 +193,7 @@ router.delete('/:id', (req, res) => {
         res.status(200).json({
             mensagem: 'Usuário excluído com sucesso'
         });
-    } catch (error) {
+    } catch (_error) {
         res.status(500).json({
             erro: 'Erro ao excluir usuário'
         });

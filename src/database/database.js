@@ -16,6 +16,28 @@ db.exec(`
         email TEXT NOT NULL UNIQUE,
         cpf TEXT NOT NULL UNIQUE,
         telefone TEXT,
+        password_hash TEXT,
+        ativo INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+`);
+
+if (!db.pragma('table_info(usuarios)').some(coluna => coluna.name === 'password_hash')) {
+    db.exec('ALTER TABLE usuarios ADD COLUMN password_hash TEXT');
+}
+
+
+// ==========================
+// ÓRGÃOS RESPONSÁVEIS
+// ==========================
+
+db.exec(`
+    CREATE TABLE IF NOT EXISTS orgaos_responsaveis (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        nome TEXT NOT NULL,
+        email TEXT NOT NULL COLLATE NOCASE UNIQUE,
+        telefone TEXT,
+        password_hash TEXT NOT NULL,
         ativo INTEGER NOT NULL DEFAULT 1,
         created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
@@ -34,6 +56,26 @@ db.exec(`
         ativa INTEGER NOT NULL DEFAULT 1
     );
 `);
+
+const categoriasPadrao = [
+    'Iluminação pública',
+    'Buraco na via',
+    'Esgoto a céu aberto',
+    'Lixo acumulado',
+    'Árvore caída',
+    'Vandalismo',
+    'Animais soltos',
+    'Outro'
+];
+
+const inserirCategoriaPadrao = db.prepare(`
+    INSERT OR IGNORE INTO categorias (nome, descricao)
+    VALUES (?, ?)
+`);
+
+for (const nome of categoriasPadrao) {
+    inserirCategoriaPadrao.run(nome, 'Categoria padrão de denúncia urbana');
+}
 
 
 // ==========================
@@ -130,6 +172,8 @@ db.exec(`
 
         denuncia_id INTEGER NOT NULL,
 
+        orgao_responsavel_id INTEGER NOT NULL,
+
         orgao_responsavel TEXT NOT NULL,
 
         responsavel_nome TEXT,
@@ -144,9 +188,16 @@ db.exec(`
 
         FOREIGN KEY (denuncia_id)
             REFERENCES denuncias(id)
-            ON DELETE CASCADE
+            ON DELETE CASCADE,
+
+        FOREIGN KEY (orgao_responsavel_id)
+            REFERENCES orgaos_responsaveis(id)
     );
 `);
+
+if (!db.pragma('table_info(atendimentos)').some(coluna => coluna.name === 'orgao_responsavel_id')) {
+    db.exec('ALTER TABLE atendimentos ADD COLUMN orgao_responsavel_id INTEGER REFERENCES orgaos_responsaveis(id)');
+}
 
 
 module.exports = db;

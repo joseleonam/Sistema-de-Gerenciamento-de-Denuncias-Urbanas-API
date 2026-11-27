@@ -1,8 +1,10 @@
 const express = require('express');
 
-const { Denuncia, prioridades } = require('../models/Denuncia');
+const Denuncia = require('../models/Denuncia');
+const { prioridades } = require('../constants/constants');
 const Usuario = require('../models/Usuario');
 const Categoria = require('../models/Categoria');
+const Localizacao = require('../models/Localizacao');
 
 const router = express.Router();
 
@@ -159,20 +161,14 @@ router.post('/', (req, res) => {
         // CATEGORIAS
         // ==========================
 
-        if (
-            categoria_ids !== undefined &&
-            !Array.isArray(categoria_ids)
-        ) {
+        if (!Array.isArray(categoria_ids) || categoria_ids.length === 0) {
             return res.status(400).json({
-                erro: 'categoria_ids deve ser um array'
+                erro: 'Selecione pelo menos uma categoria para a denúncia'
             });
         }
 
 
-        const categorias = categoria_ids || [];
-
-
-        for (const categoriaId of categorias) {
+        for (const categoriaId of categoria_ids) {
 
             const categoria = Categoria.buscarPorId(
                 Number(categoriaId)
@@ -202,7 +198,7 @@ router.post('/', (req, res) => {
 
             localizacao,
 
-            categoria_ids: categorias.map(Number)
+            categoria_ids: categoria_ids.map(Number)
         });
 
 
@@ -246,6 +242,7 @@ router.put('/:id', (req, res) => {
             descricao,
             prioridade,
             localizacao_id,
+            localizacao,
             categoria_ids
         } = req.body;
 
@@ -300,6 +297,21 @@ router.put('/:id', (req, res) => {
             }
         }
 
+        if (
+            localizacao !== undefined &&
+            (
+                !localizacao ||
+                !localizacao.logradouro ||
+                !localizacao.bairro ||
+                !localizacao.cidade ||
+                !localizacao.estado
+            )
+        ) {
+            return res.status(400).json({
+                erro: 'Logradouro, bairro, cidade e estado são obrigatórios na localização'
+            });
+        }
+
 
         // ==========================
         // CATEGORIAS
@@ -307,9 +319,9 @@ router.put('/:id', (req, res) => {
 
         if (categoria_ids !== undefined) {
 
-            if (!Array.isArray(categoria_ids)) {
+            if (!Array.isArray(categoria_ids) || categoria_ids.length === 0) {
                 return res.status(400).json({
-                    erro: 'categoria_ids deve ser um array'
+                    erro: 'Selecione pelo menos uma categoria para a denúncia'
                 });
             }
 
@@ -341,6 +353,7 @@ router.put('/:id', (req, res) => {
                 localizacao_id !== undefined
                     ? Number(localizacao_id)
                     : denunciaExistente.localizacao_id,
+            localizacao,
             categoria_ids:
                 categoria_ids !== undefined
                     ? categoria_ids.map(Number)
