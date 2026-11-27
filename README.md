@@ -131,8 +131,6 @@ POST /atendimentos
 
 ### Aplicação mobile
 
-**Protótipo:** [link do protótipo no Figma](https://www.figma.com/) — substitua este endereço pelo protótipo específico do projeto. O protótipo ainda não possui uma URL funcional adicionada ao repositório.
-
 A aplicação implementada possui:
 
 - login e cadastro separados para cidadão e órgão;
