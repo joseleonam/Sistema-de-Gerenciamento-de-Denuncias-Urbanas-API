@@ -3,11 +3,11 @@ import {
   ActivityIndicator,
   FlatList,
   Pressable,
-  SafeAreaView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   BrandHeader,
   colors,
@@ -15,9 +15,11 @@ import {
   PrimaryButton,
 } from '../components/auth/AuthComponents';
 import DenunciaCategoryPriorityRow from '../components/denuncias/DenunciaCategoryPriorityRow';
+import DenunciaFilterBar from '../components/denuncias/DenunciaFilterBar';
 import DenunciaStatusBadge from '../components/denuncias/DenunciaStatusBadge';
 import DenunciaService from '../services/denunciaService';
 import { formatarData, obterApresentacaoSituacao } from '../utils/denunciaPresentation';
+import { filtrarDenuncias } from '../utils/denunciaFilters';
 import { obterMensagemErro } from '../utils/errors';
 
 function StatusSummary({ count, label, tone }) {
@@ -33,8 +35,10 @@ export default function UsuarioScreen({ navigation, route }) {
   const account = route.params?.account;
   const accountId = account?.id;
   const [denuncias, setDenuncias] = useState([]);
+  const [filtro, setFiltro] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const denunciasVisiveis = filtrarDenuncias(denuncias, filtro);
 
   const loadData = useCallback(async () => {
     try {
@@ -77,7 +81,7 @@ export default function UsuarioScreen({ navigation, route }) {
       <FlatList
         style={styles.flex}
         contentContainerStyle={styles.listContent}
-        data={denuncias}
+        data={denunciasVisiveis}
         keyExtractor={(item) => String(item.id)}
         ListEmptyComponent={
           isLoading ? (
@@ -88,9 +92,15 @@ export default function UsuarioScreen({ navigation, route }) {
             />
           ) : (
             <View style={styles.emptyCard}>
-              <Text style={styles.emptyTitle}>Nenhuma denúncia encontrada</Text>
+              <Text style={styles.emptyTitle}>
+                {filtro
+                  ? 'Nenhuma denúncia corresponde a este filtro'
+                  : 'Nenhuma denúncia encontrada'}
+              </Text>
               <Text style={styles.emptyDescription}>
-                Quando houver registros, eles aparecerão nesta lista.
+                {filtro
+                  ? 'Escolha outra categoria, prioridade ou status, ou selecione Todas.'
+                  : 'Quando houver registros, eles aparecerão nesta lista.'}
               </Text>
             </View>
           )
@@ -137,13 +147,17 @@ export default function UsuarioScreen({ navigation, route }) {
             </View>
 
             <FormMessage>{error}</FormMessage>
+            <DenunciaFilterBar
+              denuncias={denuncias}
+              filtro={filtro}
+              onChange={setFiltro}
+            />
 
             <View style={styles.listHeading}>
               <View>
                 <Text style={styles.sectionTitle}>Minhas denúncias</Text>
                 <Text style={styles.listSubtitle}>
-                  {denuncias.length}{' '}
-                  {denuncias.length === 1 ? 'registro' : 'registros'}
+                  {denunciasVisiveis.length} de {denuncias.length} registros
                 </Text>
               </View>
               <Pressable

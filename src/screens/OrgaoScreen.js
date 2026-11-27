@@ -3,20 +3,22 @@ import {
   ActivityIndicator,
   FlatList,
   Pressable,
-  SafeAreaView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   BrandHeader,
   colors,
   FormMessage,
 } from '../components/auth/AuthComponents';
 import DenunciaCategoryPriorityRow from '../components/denuncias/DenunciaCategoryPriorityRow';
+import DenunciaFilterBar from '../components/denuncias/DenunciaFilterBar';
 import DenunciaStatusBadge from '../components/denuncias/DenunciaStatusBadge';
 import DenunciaService from '../services/denunciaService';
 import { formatarData } from '../utils/denunciaPresentation';
+import { filtrarDenuncias } from '../utils/denunciaFilters';
 import { obterMensagemErro } from '../utils/errors';
 
 function enderecoFormatado(localizacao) {
@@ -34,8 +36,10 @@ function enderecoFormatado(localizacao) {
 export default function OrgaoScreen({ navigation, route }) {
   const account = route.params?.account;
   const [denuncias, setDenuncias] = useState([]);
+  const [filtro, setFiltro] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const denunciasVisiveis = filtrarDenuncias(denuncias, filtro);
 
   const loadData = useCallback(async () => {
     try {
@@ -70,7 +74,7 @@ export default function OrgaoScreen({ navigation, route }) {
       <FlatList
         style={styles.flex}
         contentContainerStyle={styles.listContent}
-        data={denuncias}
+        data={denunciasVisiveis}
         keyExtractor={(item) => String(item.id)}
         ListEmptyComponent={
           isLoading ? (
@@ -81,9 +85,15 @@ export default function OrgaoScreen({ navigation, route }) {
             />
           ) : (
             <View style={styles.emptyCard}>
-              <Text style={styles.emptyTitle}>Nenhuma denúncia encontrada</Text>
+              <Text style={styles.emptyTitle}>
+                {filtro
+                  ? 'Nenhuma denúncia corresponde a este filtro'
+                  : 'Nenhuma denúncia encontrada'}
+              </Text>
               <Text style={styles.emptyDescription}>
-                Novas denúncias aparecerão aqui quando forem registradas.
+                {filtro
+                  ? 'Escolha outra categoria, prioridade ou status, ou selecione Todas.'
+                  : 'Novas denúncias aparecerão aqui quando forem registradas.'}
               </Text>
             </View>
           )
@@ -114,8 +124,7 @@ export default function OrgaoScreen({ navigation, route }) {
             <View>
               <Text style={styles.sectionTitle}>Denúncias recebidas</Text>
               <Text style={styles.listSubtitle}>
-                {denuncias.length}{' '}
-                {denuncias.length === 1 ? 'registro' : 'registros'}
+                {denunciasVisiveis.length} de {denuncias.length} registros
               </Text>
             </View>
             <Pressable
@@ -128,6 +137,11 @@ export default function OrgaoScreen({ navigation, route }) {
           </View>
 
           <FormMessage>{error}</FormMessage>
+          <DenunciaFilterBar
+            denuncias={denuncias}
+            filtro={filtro}
+            onChange={setFiltro}
+          />
           </View>
         }
         renderItem={({ item }) => (
