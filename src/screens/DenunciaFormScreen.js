@@ -5,12 +5,12 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   BrandHeader,
   colors,
@@ -26,9 +26,11 @@ import { obterMensagemErro } from '../utils/errors';
 const localizacaoInicial = {
   logradouro: '',
   numero: '',
+  complemento: '',
   bairro: '',
   cidade: '',
   estado: '',
+  cep: '',
   latitude: null,
   longitude: null,
 };
@@ -212,6 +214,8 @@ export default function DenunciaFormScreen({ navigation, route }) {
         cidade: localizacao.cidade.trim(),
         estado: localizacao.estado.trim().toUpperCase(),
         numero: localizacao.numero.trim() || null,
+        complemento: localizacao.complemento.trim() || null,
+        cep: localizacao.cep.trim() || null,
       },
       categoria_ids: categoriaIds,
     };
@@ -417,10 +421,25 @@ export default function DenunciaFormScreen({ navigation, route }) {
               value={localizacao.numero}
             />
             <FormField
+              label="Complemento (opcional)"
+              onChangeText={(value) =>
+                atualizarLocalizacao('complemento', value)
+              }
+              placeholder="Apartamento, bloco ou referência"
+              value={localizacao.complemento}
+            />
+            <FormField
               label="Bairro"
               onChangeText={(value) => atualizarLocalizacao('bairro', value)}
               placeholder="Bairro"
               value={localizacao.bairro}
+            />
+            <FormField
+              label="CEP (opcional)"
+              maxLength={9}
+              onChangeText={(value) => atualizarLocalizacao('cep', value)}
+              placeholder="00000-000"
+              value={localizacao.cep}
             />
             <FormField
               label="Cidade"
