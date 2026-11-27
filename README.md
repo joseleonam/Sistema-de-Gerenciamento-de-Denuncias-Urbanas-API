@@ -1,10 +1,10 @@
 ## Identificação da Equipe
 
-Disciplina: Programação para Dispositivos Móveis
+Disciplina: DESENVOLVIMENTO DE SOFTWARE PARA DISPOSITIVOS MÓVEIS - 02A
 
 Período: 2026.2
 
-Projeto: Sistema de Gerenciamento de Denúncias Urbanas
+Projeto: Sistema-de-Gerenciamento-de-Denuncias-Urbanas-API
 
 Equipe: 2
 
