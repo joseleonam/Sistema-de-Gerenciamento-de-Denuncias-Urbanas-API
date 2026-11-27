@@ -1,19 +1,24 @@
-import { colors } from '../auth/AuthComponents';
 import { obterApresentacaoSituacao } from '../../utils/denunciaPresentation';
+import { statusBadgeColors } from '../../constants/statusBadgeColors';
 import DenunciaBadge from './DenunciaBadge';
 
-const situacoes = {
-  open: { backgroundColor: '#FFF4DF', color: '#936117' },
-  progress: { backgroundColor: colors.infoSoft, color: colors.info },
-  done: { backgroundColor: '#EAF4EC', color: '#376746' },
-  other: { backgroundColor: '#EFF3F0', color: colors.muted },
+const coresPorSituacao = {
+  aberto: statusBadgeColors.open,
+  em_analise: statusBadgeColors.analysis,
+  em_andamento: statusBadgeColors.progress,
+  resolvido: statusBadgeColors.resolved,
+  concluido: statusBadgeColors.resolved,
+  concluida: statusBadgeColors.resolved,
+  arquivado: statusBadgeColors.archived,
 };
 
 export default function DenunciaStatusBadge({ situacao, large = false }) {
-  const { grupo, rotulo } = obterApresentacaoSituacao(situacao);
-  const tone = situacoes[grupo] || situacoes.other;
+  const { rotulo } = obterApresentacaoSituacao(situacao);
+  const chave =
+    typeof situacao === 'string'
+      ? situacao.trim().toLowerCase().replace(/[\s-]+/g, '_')
+      : '';
+  const tone = coresPorSituacao[chave] || statusBadgeColors.other;
 
-  return (
-    <DenunciaBadge {...tone} label={rotulo} large={large} />
-  );
+  return <DenunciaBadge {...tone} label={rotulo} large={large} />;
 }
