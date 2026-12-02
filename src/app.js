@@ -22,11 +22,13 @@ const apiUrl = process.env.EXPO_PUBLIC_API_URL;
 const allowedOrigins = new Set();
 
 if (apiUrl) {
-    const frontendOrigin = new URL(apiUrl);
-    frontendOrigin.port = '8081';
-    allowedOrigins.add(frontendOrigin.origin);
-    allowedOrigins.add('http://localhost:8081');
-    allowedOrigins.add('http://127.0.0.1:8081');
+    for (let port = 8081; port <= 8089; port += 1) {
+        const frontendOrigin = new URL(apiUrl);
+        frontendOrigin.port = String(port);
+        allowedOrigins.add(frontendOrigin.origin);
+        allowedOrigins.add(`http://localhost:${port}`);
+        allowedOrigins.add(`http://127.0.0.1:${port}`);
+    }
 }
 
 const corsOrigin = apiUrl
