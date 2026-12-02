@@ -40,6 +40,8 @@ npx expo start
 
 A API executa na porta `3000` por padrão. É possível alterar a porta com a variável de ambiente `PORT`. Para o aplicativo Expo, configure `EXPO_PUBLIC_API_URL` em `.env.local`. Em dispositivo físico, o valor deve apontar para o IP da máquina na rede local; em emulador Android, normalmente usa-se `http://10.0.2.2:3000`.
 
+A API também lê essa variável para configurar o CORS do Expo Web na porta `8081`, aceitando o IP configurado e `localhost`/`127.0.0.1`. Se o IP da máquina mudar, atualize somente `EXPO_PUBLIC_API_URL` e reinicie a API e o Expo.
+
 Exemplo de `.env.local`:
 
 ```text
