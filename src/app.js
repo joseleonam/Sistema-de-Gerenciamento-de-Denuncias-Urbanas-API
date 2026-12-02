@@ -1,4 +1,12 @@
+const fs = require('node:fs');
+const path = require('node:path');
 const express = require('express');
+const cors = require('cors');
+
+const envPath = path.resolve(process.cwd(), '.env.local');
+if (fs.existsSync(envPath)) {
+    process.loadEnvFile(envPath);
+}
 
 const authRoutes = require('./routes/authRoutes');
 const orgaoRoutes = require('./routes/orgaoRoutes');
@@ -10,7 +18,22 @@ const denunciaRoutes = require('./routes/denunciaRoutes');
 const atendimentoRoutes = require('./routes/atendimentoRoutes');
 
 const app = express();
+const apiUrl = process.env.EXPO_PUBLIC_API_URL;
+const allowedOrigins = new Set();
 
+if (apiUrl) {
+    const frontendOrigin = new URL(apiUrl);
+    frontendOrigin.port = '8081';
+    allowedOrigins.add(frontendOrigin.origin);
+    allowedOrigins.add('http://localhost:8081');
+    allowedOrigins.add('http://127.0.0.1:8081');
+}
+
+const corsOrigin = apiUrl
+    ? (origin, callback) => callback(null, allowedOrigins.has(origin))
+    : '*';
+
+app.use(cors({ origin: corsOrigin }));
 app.use(express.json());
 
 app.get('/', (req, res) => {
