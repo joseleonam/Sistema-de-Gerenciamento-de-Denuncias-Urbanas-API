@@ -31,18 +31,9 @@ export default function App() {
           <Stack.Screen name="Usuario" component={UsuarioScreen} />
           <Stack.Screen name="Orgao" component={OrgaoScreen} />
           <Stack.Screen name="DenunciaForm" component={DenunciaFormScreen} />
-          <Stack.Screen
-            name="AtendimentoForm"
-            component={AtendimentoFormScreen}
-          />
-          <Stack.Screen
-            name="AtendimentoDetalhe"
-            component={AtendimentoDetalheScreen}
-          />
-          <Stack.Screen
-            name="DenunciaDetalhe"
-            component={DenunciaDetalheScreen}
-          />
+          <Stack.Screen name="AtendimentoForm" component={AtendimentoFormScreen}/>
+          <Stack.Screen name="AtendimentoDetalhe" component={AtendimentoDetalheScreen}/>
+          <Stack.Screen name="DenunciaDetalhe" component={DenunciaDetalheScreen}/>
         </Stack.Navigator>
       </NavigationContainer>
     </SafeAreaProvider>

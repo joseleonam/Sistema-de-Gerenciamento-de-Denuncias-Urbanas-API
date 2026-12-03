@@ -10,7 +10,7 @@ Equipe: 2
 
 | Nome completo | Matrícula | Turma | Turno | GitHub |
 | --- | ---: | --- | --- | --- |
-| José Leonam Cunha da Silva | 555948 | T02A | Noturno | [@joseleonam](https://github.com/joseleonam) |
+| José Leonam Cunha da Silva | 555948 | T02A | Noturno | [@joseleonam](https://github.com/joseleonam/Sistema-de-Gerenciamento-de-Denuncias-Urbanas-API) |
 
 ### Descrição do projeto
 
@@ -157,7 +157,7 @@ A aplicação implementada possui:
 
 **develop:** será utilizada para integração das funcionalidades antes da publicação em `main`.
 
-**feature/\*:** branches específicas devem ser usadas para novas funcionalidades, por exemplo `feature/login`, `feature/cadastro` e `feature/atendimentos`.
+**feature/\*:** branches específicas devem ser usadas para novas funcionalidades, por exemplo `feature/atendimentos`.
 
 **Contribuições:** José Leonam Cunha da Silva (@joseleonam) desenvolveu a API REST, autenticação, gestão de usuários e órgãos, cadastro e listagem de denúncias, localização, categorias, status, atendimentos, telas mobile, filtros, componentes reutilizáveis e organização da navegação.
 
